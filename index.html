@@ -112,8 +112,10 @@ html.mob.rot:not(.nobars) #rotb{left:10px;top:62px;bottom:auto;transform:none}
 html.mob.rot #app{position:fixed;left:0;top:0;transform-origin:0 0}
 /* turned sideways inside an upright screen: the phone's notch and home bar sit at the game's left and right,
    so the safe-area gaps move to those sides and the picture can use the full height */
-html.mob.rot .shell{padding:env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top)}
-html.mob.rot .screen{width:min(100%,calc((var(--AH,100dvh) - env(safe-area-inset-left) - env(safe-area-inset-right)) * 16 / 9))}
+/* phones played sideways: the picture runs edge to edge (the game widens its view to match the screen), controls float on top */
+html.mob:not(.port) .shell{padding:0}
+html.mob:not(.port) .screen{width:100%;height:100%;aspect-ratio:auto}
+html.mob:not(.port) canvas{object-fit:contain}
 html.mob.rot .touch .zone{left:env(safe-area-inset-top)}
 html.mob.rot .touch .pad{left:calc(env(safe-area-inset-top) + 18px);bottom:20px}
 html.mob.rot .touch .b{right:calc(env(safe-area-inset-bottom) + var(--r));bottom:var(--y)}
@@ -778,13 +780,13 @@ const GFX = (() => {
   const H = {};
   // light shafts from the moon, after the moon is drawn
   H.sky = (ctx, L, cx, cy, frame) => {
-    const t = themeOf(L.def.theme), mx = 276 - L.cam.x * 0.02, my = 34;
+    const t = themeOf(L.def.theme), mx = 276 + ((window.MSI_VW || 320) - 320) - L.cam.x * 0.02, my = 34;
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(mx, my - 10);
     const a = t.dark ? 0.02 : 0.035; for (let i = 0; i < 6; i++) { ctx.rotate(0.35 + Math.sin(frame / 200 + i) * 0.02); ctx.fillStyle = 'rgba(255,240,210,' + a + ')'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-20, 240); ctx.lineTo(20, 240); ctx.fill(); }
     ctx.restore();
   };
   H.water = (ctx, L, cx, cy, frame) => {
-    const t = themeOf(L.def.theme), y0 = L.h * TS - 10 - cy, W = 320;
+    const t = themeOf(L.def.theme), y0 = L.h * TS - 10 - cy, W = window.MSI_VW || 320;
     if (y0 > 182) return true;
     ctx.fillStyle = lg(ctx, 0, y0, 0, y0 + 26, [[0, t.water[0]], [1, t.water[1]]]); ctx.fillRect(0, y0, W, 200);
     ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(0, y0, W, 0.7);
@@ -866,19 +868,19 @@ const GFX = (() => {
   // enemy squash and stretch instead of two-frame flips
   H.wobble = e => { const a = Math.sin(e.tm / 6 + e.x * 0.1) * 0.07; return [1 + a, 1 - a]; };
   // front layer: darkness for night levels, lit by Tsuki's glow, lanterns and lamps
-  const dk = document.createElement('canvas'); dk.width = 320; dk.height = 180; const dx = dk.getContext('2d');
+  const dk = document.createElement('canvas'); dk.width = 420; dk.height = 180; const dx = dk.getContext('2d');
   H.front = (ctx, L, cx, cy, frame) => {
     const t = themeOf(L.def.theme); if (!L.def.dark) return;
-    dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, 320, 180); dx.fillStyle = 'rgba(12,6,34,' + (L.def.dark) + ')'; dx.fillRect(0, 0, 320, 180);
+    dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, 420, 180); dx.fillStyle = 'rgba(12,6,34,' + (L.def.dark) + ')'; dx.fillRect(0, 0, 420, 180);
     dx.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a) => { dx.globalAlpha = a; dx.drawImage(glowImg('rgba(0,0,0,A)'), x - r, y - r, r * 2, r * 2); dx.globalAlpha = 1; };
     const p = L.p; hole(p.x + 5 - cx, p.y + 7 - cy, 34 + L.glowStat * 8 + (p.glowCD === 0 ? 0 : -4) + Math.sin(frame / 12), 1);
     L.rings.forEach(r => hole(r.x - cx, r.y - cy, r.r + 10, 1 - r.r / r.max));
-    const x0 = Math.floor(cx / TS) - 2, x1 = x0 + 25;
+    const x0 = Math.floor(cx / TS) - 2, x1 = x0 + 30;
     for (let ty = 0; ty < L.h; ty++) for (let tx = x0; tx <= x1; tx++) { const c = L.tAt(tx, ty); if (c === 'L' || c === 'K') hole(tx * TS - cx + 8, ty * TS - cy + 8, 30, 0.9); else if (c === '-' && L.tAt(tx + 1, ty) !== '-' && L.tAt(tx - 1, ty) === '-' && tileHash(tx, ty) % 2 === 0) hole(tx * TS - cx + 10, ty * TS - cy + 16, 28, 0.8); }
     L.ents.forEach(e => { if (e.t === 'coin') hole(e.x - cx + 3, e.y - cy + 3, 10, 0.5); else if (e.t === 'altar') hole(e.x - cx + 24, e.y - cy, 60, 1); else if (e.t === 'ghost') hole(e.x - cx + 6, e.y - cy + 6, 16, 0.5); else if (e.t === 'pearl' || e.t === 'shard') hole(e.x - cx + 7, e.y - cy + 7, 20, 0.7); });
     L.B.cps.forEach((c, i) => { if (L.cpLit[i]) hole(c.x * TS - cx + 15, (c.y + 1) * TS - cy - 20, 50, 1); });
-    ctx.drawImage(dk, 0, 0, 320, 180);
+    ctx.drawImage(dk, 0, 0, 420, 180);
   };
 
   // ---------------- new world tiles: lantern switch blocks ----------------
@@ -1293,17 +1295,17 @@ const GFX = (() => {
   }
 
   G.celebrate = function (ctx, c, frame) {
-    const W = 320, H = 180, t = c.t, k = c.kind, bg = BG[c.world] || BG.hills, g = GOT[k];
+    const W = 320, H = 180, wx = ((window.MSI_VW || 320) - 320) / 2, t = c.t, k = c.kind, bg = BG[c.world] || BG.hills, g = GOT[k];
     c.fx = c.fx || []; if (c.lastT !== t) { c.lastT = t; tick(c); }
     ctx.save();
     // iris-in
-    const ir = Math.min(1, t / 18); ctx.beginPath(); ctx.arc(W / 2, H / 2, 10 + ir * 200, 0, TAU); ctx.clip();
-    ctx.fillStyle = LG(ctx, 0, 0, 0, H, [[0, bg.sky[0]], [1, bg.sky[1]]]); ctx.fillRect(0, 0, W, H);
+    const ir = Math.min(1, t / 18); ctx.beginPath(); ctx.arc(W / 2, H / 2, 10 + ir * 240, 0, TAU); ctx.clip();
+    ctx.fillStyle = LG(ctx, 0, 0, 0, H, [[0, bg.sky[0]], [1, bg.sky[1]]]); ctx.fillRect(-wx, 0, W + 2 * wx, H);
     // slow sunburst behind Tsuki
     ctx.save(); ctx.translate(112, 96); ctx.rotate(frame / 400); ctx.fillStyle = bg.ray; for (let i = 0; i < 12; i++) { ctx.rotate(TAU / 12); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(240, -26); ctx.lineTo(240, 26); ctx.closePath(); ctx.fill(); } ctx.restore();
     for (let i = 0; i < 9; i++) { const x = (i * 71 + frame * 0.2) % 340 - 10, y = 20 + (i * 37) % 110, r = 4 + (i % 3) * 3; ctx.fillStyle = 'rgba(255,255,255,' + (0.12 + 0.08 * Math.sin(frame / 30 + i)) + ')'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
     // ground
-    ctx.fillStyle = LG(ctx, 0, 150, 0, H, [[0, bg.ground[0]], [1, bg.ground[1]]]); ctx.beginPath(); ctx.moveTo(0, 156); ctx.quadraticCurveTo(110, 146, 220, 154); ctx.quadraticCurveTo(280, 158, 320, 152); ctx.lineTo(320, 180); ctx.lineTo(0, 180); ctx.fill();
+    ctx.fillStyle = LG(ctx, 0, 150, 0, H, [[0, bg.ground[0]], [1, bg.ground[1]]]); ctx.beginPath(); ctx.moveTo(-wx, 157); ctx.lineTo(0, 156); ctx.quadraticCurveTo(110, 146, 220, 154); ctx.quadraticCurveTo(280, 158, 320, 152); ctx.lineTo(320 + wx, 152); ctx.lineTo(320 + wx, 180); ctx.lineTo(-wx, 180); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 156); ctx.quadraticCurveTo(110, 146, 220, 154); ctx.stroke();
     const S = 0.56, ox = 108 - (t < 16 ? (1 - back(t / 16)) * 60 : 0), oy = 156;
     // carrot top waiting in the ground (garden variants)
@@ -1794,11 +1796,15 @@ const LEVELS = (() => {
 'use strict';
 {
 const W = 320, H = 180, TS = 16;
+// VW: how wide the world view is. 320 normally; phones with long screens see a little more of the level
+// instead of black bars. Menus and the HUD stay 320 wide and are centred with OX.
+let VW = 320, OX = 0;
 const cv = document.getElementById('screen'), ctx = cv.getContext('2d');
 const HD = !!window.MSI_HD, SC = HD ? (window.MSI_S || 3) : 1;
 let curTheme = 'hills';
 const hook = (n, ...a) => GFX.hooks && GFX.hooks[n] ? GFX.hooks[n](ctx, ...a) : undefined;
 cv.width = W * SC; cv.height = H * SC;
+function setView(vw) { vw = Math.max(320, Math.min(420, Math.round(vw || 320))); if (vw === VW) return; VW = vw; OX = (VW - 320) / 2; window.MSI_VW = VW; cv.width = VW * SC; cv.height = H * SC; }
 const R = HD ? (v => Math.round(v * SC) / SC) : Math.round;
 const LW = HD ? 0.67 : 1;
 const pip = (x, y, w, h, fill) => { if (HD) { ctx.beginPath(); ctx.roundRect(x, y, w, h, 1.6); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = OL; ctx.lineWidth = 0.7; ctx.stroke(); } else { ctx.fillStyle = OL; ctx.fillRect(x, y, w, h); ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); } };
@@ -1901,7 +1907,7 @@ function dropShadow(L, x, footY, w, cx, cy) {
   const r0 = Math.floor(footY / TS); for (let ty = Math.max(0, r0); ty < Math.min(L.h, r0 + 6); ty++) { const c = L.tAt(Math.floor(x / TS), ty); if (SOLID.has(c) || c === '-') { const gy = ty * TS, d = gy - footY; if (d < -2) return; const k = Math.max(0, 1 - d / 90); ctx.fillStyle = 'rgba(40,15,60,' + (0.4 * k) + ')'; ctx.beginPath(); ctx.ellipse(x - cx, gy - cy - 2.5, Math.max(2, w / 2 * (0.6 + 0.4 * k)), 1.8 * k + 0.4, 0, 0, 7); ctx.fill(); return; } }
 }
 function tileHash(x, y) { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) % 1000003; }
-function parallax(img, f, y, camx) { const w = img.lw || img.width, off = -((camx * f) % w + w) % w; for (let x = off; x < W; x += w) blit(img, R(x), y); }
+function parallax(img, f, y, camx) { const w = img.lw || img.width, off = -((camx * f) % w + w) % w; for (let x = off; x < VW; x += w) blit(img, R(x), y); }
 
 // ---------------- helpers ----------------
 function wrap(s, n) { const out = []; let line = ''; for (const w of s.split(' ')) { if ((line + ' ' + w).trim().length > n) { out.push(line.trim()); line = w; } else line += ' ' + w; } if (line.trim()) out.push(line.trim()); return out; }
@@ -1977,11 +1983,11 @@ function makeLevel(id, cpIndex, keep) {
   L.coinTotal = L.ents.filter(e => e.t === 'coin').length + B.grid.reduce((n, row) => n + row.filter(c => c === 'L').length, 0); L.coinGot = 0;
   L.foeTotal = L.ents.filter(e => e.enemy && e.t !== 'boss').length; L.foeCalm = 0; L.hudA = 1;
   L.cpLit = B.cps.map((_, i) => i <= cpIndex); L.bowAng = 0; L.knock = null; L.fpv = null; L.moonShot = null;
-  L.cam.x = clamp(L.p.x - 120, 0, L.w * TS - W); L.look = 0; L.ty = 12;
+  L.cam.x = clamp(L.p.x - 120 - OX, 0, L.w * TS - VW); L.look = 0; L.ty = 12;
   // cherry petals (or bubbles, fireflies, snow, stars) drifting
   L.glowStat = save.stats.glow;
   const pcol = (GFX.partCols && GFX.partCols[def.theme]) || ['#ffb4d2', '#fff0f5'];
-  for (let i = 0; i < 14; i++) L.parts.push({ petal: true, x: rnd(0, W), y: rnd(0, H), vx: rnd(-0.4, -0.15), vy: rnd(0.15, 0.4), life: 1e9, c: Math.random() < 0.5 ? pcol[0] : pcol[1] });
+  for (let i = 0; i < 14; i++) L.parts.push({ petal: true, x: rnd(0, VW), y: rnd(0, H), vx: rnd(-0.4, -0.15), vy: rnd(0.15, 0.4), life: 1e9, c: Math.random() < 0.5 ? pcol[0] : pcol[1] });
   SND.music(def.music);
   return L;
 }
@@ -2284,7 +2290,7 @@ function dust(L, x, y, n, sz, d) {
 function updateEnemy(L, e) {
   const p = L.p;
   if (e.t === 'boss') return updateBoss(L, e);
-  if (!e.active) { if (e.x < L.cam.x + W + 40) e.active = true; else return; }
+  if (!e.active) { if (e.x < L.cam.x + VW + 40) e.active = true; else return; }
   e.tm++;
   if (e.state === 'calm') {
     if (FLY.has(e.t)) { e.y -= 0.6; e.x += e.vx * 0.5; } else { e.vy += 0.4; e.vx = e.dir * 0.6; moveBody(L, e); }
@@ -2474,7 +2480,7 @@ function updateFPV(L) {
 }
 function drawFPV(L) {
   const f = L.fpv, { mx, my } = fpvMoon(f), R = 50;
-  const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1b1f5e'); sky.addColorStop(0.55, '#4b3a8c'); sky.addColorStop(0.85, '#c86e9e'); sky.addColorStop(1, '#ffb48c'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1b1f5e'); sky.addColorStop(0.55, '#4b3a8c'); sky.addColorStop(0.85, '#c86e9e'); sky.addColorStop(1, '#ffb48c'); ctx.fillStyle = sky; ctx.fillRect(-OX, 0, VW, H);
   for (let i = 0; i < 70; i++) { const x = (i * 97.3) % W, y = (i * 53.7) % 120, tw2 = 0.4 + 0.6 * Math.abs(Math.sin(f.t / 30 + i)); ctx.fillStyle = 'rgba(255,255,255,' + tw2 + ')'; ctx.fillRect(x, y, i % 7 ? 0.8 : 1.4, i % 7 ? 0.8 : 1.4); }
   // moon
   const halo = ctx.createRadialGradient(mx, my, R * 0.8, mx, my, R * 1.9); halo.addColorStop(0, 'rgba(255,245,200,.5)'); halo.addColorStop(1, 'rgba(255,245,200,0)'); ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(mx, my, R * 1.9, 0, 7); ctx.fill();
@@ -2521,7 +2527,7 @@ function drawFPV(L) {
   }
   if (f.phase === 'heal' && f.pt > 20) { const s = L.moonShot; panel(ctx, 70, 118, 180, 46, '#2d2350', '#fff'); centerText(s.label + '!', 123, '#fff', '#c83c6e', 2); centerText('MOON PIECE RETURNED  +' + s.pts, 141, '#ffe678'); if (s.zone === 0) centerText('EXTRA LIFE!', 152, '#ffaac8'); }
   if (f.phase === 'miss' && f.pt < 40) centerText('BONK! TRY AGAIN', 132, '#ffe678', '#5a285a');
-  if (f.phase === 'aim' && f.pt < 20) { ctx.fillStyle = 'rgba(255,255,255,' + (1 - f.pt / 20) + ')'; ctx.fillRect(0, 0, W, H); }
+  if (f.phase === 'aim' && f.pt < 20) { ctx.fillStyle = 'rgba(255,255,255,' + (1 - f.pt / 20) + ')'; ctx.fillRect(-OX, 0, VW, H); }
 }
 function drawAltar(L, e, x, y) {
   // stone base, two red posts with a little roof, the launcher on a stand, and the glowing moon piece
@@ -2569,10 +2575,10 @@ function levelScene(id, cp, keep) {
       const p = L.p;
       if (!p.dead) {
         if (Math.abs(p.vx) > 1) L.look += (Math.sign(p.vx) * 14 - L.look) * 0.015;
-        const pcx = p.x + 5 + L.look, mid = L.cam.x + W / 2;
+        const pcx = p.x + 5 + L.look, mid = L.cam.x + VW / 2;
         let tx = L.cam.x;
-        if (pcx > mid + 18) tx = pcx - W / 2 - 18; else if (pcx < mid - 18) tx = pcx - W / 2 + 18;
-        tx = clamp(tx, 0, L.w * TS - W);
+        if (pcx > mid + 18) tx = pcx - VW / 2 - 18; else if (pcx < mid - 18) tx = pcx - VW / 2 + 18;
+        tx = clamp(tx, 0, L.w * TS - VW);
         L.cam.x += clamp((tx - L.cam.x) * 0.12, -3.2, 3.2);
         const sy = p.y - L.cam.y;
         // standing still and holding up looks up; jumping high lifts the view so the HUD never hides what's above
@@ -2582,18 +2588,19 @@ function levelScene(id, cp, keep) {
         else if (p.vy < 0 && sy < 80) L.ty = clamp(p.y - 110, 0, L.h * TS - H);
         L.cam.y += (L.ty - L.cam.y) * (L.ty < L.cam.y && !p.onGround ? 0.08 : 0.04);
       }
-      if (L.w * TS <= W) L.cam.x = (L.w * TS - W) / 2;
+      if (L.w * TS <= VW) L.cam.x = (L.w * TS - VW) / 2;
       L.bumps.forEach(b => b.t--); L.bumps = L.bumps.filter(b => b.t > 0);
       L.rings.forEach(r => r.r += r.flat ? 1.3 : 4); L.rings = L.rings.filter(r => r.r < r.max);
-      L.parts.forEach(q => { q.x += q.vx; q.y += q.vy; if (q.g) q.vy += q.g; q.life--; if (q.petal) { if (q.y > H) { q.y = -4; q.x = rnd(0, W + 40); } if (q.x < -4) q.x = W + 4; } });
+      L.parts.forEach(q => { q.x += q.vx; q.y += q.vy; if (q.g) q.vy += q.g; q.life--; if (q.petal) { if (q.y > H) { q.y = -4; q.x = rnd(0, VW + 40); } if (q.x < -4) q.x = VW + 4; } });
       L.parts = L.parts.filter(q => q.life > 0);
       L.pops.forEach(q => { q.y -= 0.5; q.life--; }); L.pops = L.pops.filter(q => q.life > 0);
       if (L.shake > 0) L.shake--;
     },
+    wide: true,
     draw() {
       const f = L.fpv;
       if (f && f.phase === 'zoom') { const k = f.pt / 45, s = 1 + k * k * 4; ctx.save(); ctx.translate(f.sx, f.sy); ctx.scale(s, s); ctx.translate(-f.sx, -f.sy); drawLevel(L); ctx.restore(); ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, k * 1.2) + ')'; ctx.fillRect(0, 0, W, H); }
-      else if (f) drawFPV(L);
+      else if (f) { ctx.save(); ctx.translate(OX, 0); drawFPV(L); ctx.restore(); }
       else drawLevel(L);
     },
   };
@@ -2603,15 +2610,15 @@ function drawLevel(L) {
   const bd = L.bd, p = L.p;
   const sx = L.shake ? R(rnd(-2, 2)) : 0, sy = L.shake ? R(rnd(-2, 2)) : 0;
   const cx = R(L.cam.x) - sx, cy = R(L.cam.y) - sy;
-  blit(bd.sky, 0, 0);
-  drawMoon(276 - L.cam.x * 0.02, 34, true);
+  ctx.drawImage(bd.sky, 0, 0, VW, H);
+  drawMoon(276 + 2 * OX - L.cam.x * 0.02, 34, true);
   hook('sky', L, cx, cy, frame);
   parallax(bd.clouds, 0.1, 8 - cy * 0.1, cx + frame * 2);
   parallax(bd.far, 0.25, -cy * 0.25, cx);
   parallax(bd.near, 0.5, -cy * 0.5, cx);
-  if (!hook('water', L, cx, cy, frame)) { ctx.fillStyle = bd.t.water; ctx.fillRect(0, L.h * TS - 10 - cy, W, 12); ctx.fillStyle = '#c8f0ff'; for (let x = -((cx + frame / 2) % 12); x < W; x += 12) ctx.fillRect(R(x), L.h * TS - 10 - cy, 6, 1); }
+  if (!hook('water', L, cx, cy, frame)) { ctx.fillStyle = bd.t.water; ctx.fillRect(0, L.h * TS - 10 - cy, VW, 12); ctx.fillStyle = '#c8f0ff'; for (let x = -((cx + frame / 2) % 12); x < VW; x += 12) ctx.fillRect(R(x), L.h * TS - 10 - cy, 6, 1); }
   // tiles
-  const x0 = Math.floor(cx / TS), x1 = x0 + Math.ceil(W / TS) + 1, tt = bd.tiles;
+  const x0 = Math.floor(cx / TS), x1 = x0 + Math.ceil(VW / TS) + 1, tt = bd.tiles;
   if (tt.face) for (let ty = 0; ty < L.h; ty++) for (let tx = x0; tx <= x1; tx++) {
     const c = L.tAt(tx, ty), dx = tx * TS - cx, dy = ty * TS - cy; if (tx < 0 || tx >= L.w) continue;
     if (c === '#' && L.tAt(tx, ty - 1) !== '#') { const lo = L.tAt(tx - 1, ty) !== '#' && tx > 0, ro = L.tAt(tx + 1, ty) !== '#' && tx < L.w - 1; blit(lo ? tt.faceL : ro ? tt.faceR : tt.face, dx, dy - 6); }
@@ -2658,7 +2665,7 @@ function drawLevel(L) {
     }
   }
   hook('tiles', L, cx, cy, frame);
-  L.ents.forEach(h => { if (h.t === 'hut' && h.x - cx > -60 && h.x - cx < W + 10) drawHut(L, h, cx, cy); });
+  L.ents.forEach(h => { if (h.t === 'hut' && h.x - cx > -60 && h.x - cx < VW + 10) drawHut(L, h, cx, cy); });
   // signs, checkpoints, goal
   L.B.signs.forEach(s => blit(I.sign, s.x * TS + 2 - cx, s.y * TS + 5 - cy));
   L.B.cps.forEach((c, i) => {
@@ -2672,7 +2679,7 @@ function drawLevel(L) {
   // entities
   for (const e of L.ents) {
     const ex = R(e.x - cx), ey = R(e.y - cy);
-    if (ex < -60 || ex > W + 60) continue;
+    if (ex < -60 || ex > VW + 60) continue;
     if (hook('ent', L, e, ex, ey, frame)) continue;
     if (e.t === 'coin') blit(I.coin[Math.floor(frame / 8 + e.x) % 3], ex - 1, ey - 1);
     else if (e.t === 'cpop') blit(I.coin[Math.floor(frame / 3) % 3], ex, ey);
@@ -2738,14 +2745,17 @@ function drawLevel(L) {
   });
   hook('front', L, cx, cy, frame);
   L.pops.forEach(q => text(ctx, q.s, R(q.x - cx), R(q.y - cy), q.c, '#5a285a'));
+  ctx.save(); ctx.translate(OX, 0);
   drawHUD(L);
   // sign box
   if (L.sign && L.state === 'play' && !L.ui) { const lines = wrap(L.sign.text, 46); panel(ctx, 64, 146 - lines.length * 8, 192, 8 + lines.length * 8, '#fffaeb'); lines.forEach((ln, i) => text(ctx, ln, 70, 150 - lines.length * 8 + i * 8, '#3c2850')); }
+  ctx.restore();
   if (L.nearHut && !L.knock && L.state === 'play' && !L.ui) { const hx = L.nearHut.x + 23 - cx, hy = L.nearHut.y + 4 - cy + Math.sin(frame / 8); panel(ctx, hx - 22, hy - 4, 44, 11, '#fffaeb'); text(ctx, 'UP: KNOCK', hx - 17, hy - 1, '#3c2850'); }
   drawKnockUI(L, cx, cy);
+  ctx.save(); ctx.translate(OX, 0);
   if (L.banner > 0) { const t = L.def.boss ? (L.def.bossName || 'BIG SULKY DAIFUKU') : L.id + '  ' + L.def.name; const a = Math.min(1, L.banner / 20); ctx.globalAlpha = a; panel(ctx, (W - tw(t, 2)) / 2 - 8, 70, tw(t, 2) + 16, 22, '#2d2350', '#fff'); text(ctx, t, (W - tw(t, 2)) / 2, 76, '#ffe678', '#c83c6e', 2); ctx.globalAlpha = 1; }
   if (L.bossSay > 0 && L.bossSay < 190) { panel(ctx, 70, 40, 180, 24, '#fffaeb'); const bl = L.def.bossLines || ['SNIFF... I WAS JUST SULKY.', 'HERE, THIS SHARD IS YOURS.']; text(ctx, bl[0], 80, 45, '#3c2850'); text(ctx, bl[1], 80, 54, '#c83c6e'); }
-  if (L.state === 'clear' && L.celeb) { GFX.celebrate(ctx, L.celeb, frame); return; }
+  if (L.state === 'clear' && L.celeb) { ctx.fillStyle = '#120c34'; ctx.fillRect(-OX, 0, VW, H); GFX.celebrate(ctx, L.celeb, frame); ctx.restore(); return; }
   if (L.state === 'clear' && L.timer > 30) {
     const extra = [];
     if (L.sweep && L.sweep.allC && L.sweep.allF) extra.push(['GOLDEN CARROT! 1UP', '#d08a00']);
@@ -2768,6 +2778,7 @@ function drawLevel(L) {
     ['RESUME', 'STATS', 'LEAVE LEVEL'].forEach((s, i) => { if (i === L.psel) { ctx.fillStyle = '#ffe196'; ctx.fillRect(114, 66 + i * 13, 92, 11); } text(ctx, (i === L.psel ? '> ' : '  ') + s, 120, 69 + i * 13, '#3c2850'); });
   }
   if (L.ui === 'levelup' || L.ui === 'stats') drawStatPanel();
+  ctx.restore();
 }
 
 function scorePanel() { panel(ctx, 212, 4, 22, 22, '#1e1e46', '#fff'); if (save.power) { drawPowerIcon(save.power, 223, 14); if (save.power === 'bow') text(ctx, 'x' + (save.arrows || 0), 224, 19, '#ffe678', OL); } else text(ctx, '-', 222, 13, '#6e6e96'); panel(ctx, 236, 4, 80, 22, '#1e1e46', '#fff'); text(ctx, 'SCORE ' + String(save.score).padStart(6, '0'), 241, 8, '#fff'); text(ctx, 'LIVES x' + save.lives, 241, 16, '#ffaac8'); }
@@ -2786,8 +2797,8 @@ function modePanel(L) {
 function hudBlocked(L) {
   const p = L.p, cx = L.cam.x, cy = L.cam.y;
   if (!p.dead && p.y - cy < 34) return true;
-  if (L.ents.some(e => !e.gone && e.t !== 'altar' && e.t !== 'hut' && e.state !== 'calm' && e.y - cy < 30 && e.y + e.h - cy > -4 && e.x + e.w - cx > 0 && e.x - cx < W)) return true;
-  const t0 = Math.floor(cy / TS), t1 = Math.floor((cy + 28) / TS), x0 = Math.floor(cx / TS), x1 = Math.floor((cx + W) / TS);
+  if (L.ents.some(e => !e.gone && e.t !== 'altar' && e.t !== 'hut' && e.state !== 'calm' && e.y - cy < 30 && e.y + e.h - cy > -4 && e.x + e.w - cx > 0 && e.x - cx < VW)) return true;
+  const t0 = Math.floor(cy / TS), t1 = Math.floor((cy + 28) / TS), x0 = Math.floor(cx / TS), x1 = Math.floor((cx + VW) / TS);
   for (let ty = t0; ty <= t1; ty++) for (let tx = x0; tx <= x1; tx++) if (L.tAt(tx, ty) === 'L') return true;
   return false;
 }
@@ -2843,14 +2854,14 @@ const worldName = x => { const w = (LEVELS.map.worlds || []).findIndex(([a, b]) 
 function mapScene(arrivedFrom) {
   SND.music('map');
   if (!nodeById(save.at)) save.at = 'home';
-  const M = { at: save.at, from: null, t: 0, ui: save.pts > 0 ? 'levelup' : null, msg: 0, cam: clamp(nodeById(save.at).x - W / 2, 0, MAPW() - W) };
+  const M = { at: save.at, from: null, t: 0, ui: save.pts > 0 ? 'levelup' : null, msg: 0, cam: clamp(nodeById(save.at).x - VW / 2, 0, MAPW() - VW) };
   curTheme = 'hills';
   statUI.sel = 0;
   return {
     update() {
       if (hit('mute')) SND.toggleMute();
       if (M.ui) { updateStatPanel(() => { M.ui = null; }); return; }
-      { const A = M.from ? nodeById(M.from) : null, B = nodeById(M.at), tx = A ? A.x + (B.x - A.x) * M.t : B.x; M.cam += (clamp(tx - W / 2, 0, MAPW() - W) - M.cam) * 0.1; }
+      { const A = M.from ? nodeById(M.from) : null, B = nodeById(M.at), tx = A ? A.x + (B.x - A.x) * M.t : B.x; M.cam += (clamp(tx - VW / 2, 0, MAPW() - VW) - M.cam) * 0.1; }
       if (M.from) { M.t += 1 / 18; if (M.t >= 1) { M.from = null; } return; }
       const dirs = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
       for (const k in dirs) if (hit(k)) {
@@ -2870,12 +2881,13 @@ function mapScene(arrivedFrom) {
       }
       if (M.msg > 0) M.msg--;
     },
+    wide: true,
     draw() {
       const mcx = R(M.cam);
       ctx.save(); ctx.translate(-mcx, 0);
       blit(island(), 0, 0);
       // waves
-      ctx.fillStyle = 'rgba(255,255,255,.6)'; for (let i = 0; i < 36; i++) { const wx = (i * 61 + frame * 0.3) % (MAPW() + 20) - 10, wy = 20 + (i * 47) % 150; if (wx < mcx - 10 || wx > mcx + W + 10) continue; ctx.fillRect(wx, wy, 6, 1); ctx.fillRect(wx + 2, wy - 1, 3, 1); }
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; for (let i = 0; i < 36; i++) { const wx = (i * 61 + frame * 0.3) % (MAPW() + 20) - 10, wy = 20 + (i * 47) % 150; if (wx < mcx - 10 || wx > mcx + VW + 10) continue; ctx.fillRect(wx, wy, 6, 1); ctx.fillRect(wx + 2, wy - 1, 3, 1); }
       if (GFX.hooks && GFX.hooks.mapFx) GFX.hooks.mapFx(ctx, mcx, frame);
       ctx.restore();
       drawMoon(40, 30, true);
@@ -2900,6 +2912,7 @@ function mapScene(arrivedFrom) {
       const f = M.from && nodeById(M.at).x < nodeById(M.from).x ? 1 : 0;
       blit(M.from ? (frame % 16 < 8 ? T.run1[f] : T.run2[f]) : (frame % 60 < 30 ? T.stand[0] : T.jump[0]), R(tx - 6), R(ty - 19 - (M.from ? 0 : (frame % 60 < 30 ? 0 : 1))));
       ctx.restore();
+      ctx.translate(OX, 0);
       // stats strip at the bottom, so the whole top of the map stays visible
       { const sp = save.pts > 0 && frame % 240 < 110, st = sp ? 'X: SPEND ' + save.pts + ' POINT' + (save.pts > 1 ? 'S' : '') : 'LV ' + save.lv + '       x' + String(save.coins).padStart(2, '0') + '    SHARDS ' + save.shards + '/7    LIVES ' + save.lives + '    ' + String(save.score).padStart(6, '0');
         const w2 = tw(st) + 14, x2 = 316 - w2; panel(ctx, x2, 140, w2, 13, '#2d2350', '#fff'); text(ctx, st, x2 + 7, 143.5, sp ? '#ffaac8' : '#fff');
@@ -3054,7 +3067,7 @@ function finaleScene() {
 // main loop
 // =====================================================================
 let scene = titleScene();
-window.MSI = { fpvMoon, slotPos, startFPV, finale: () => { scene = finaleScene(); }, get save() { return save; }, set save(s) { save = s; }, startLevel: id => { scene = levelScene(id); }, map: () => { scene = mapScene(); }, held, pressed, get scene() { return scene; } };
+window.MSI = { setView, get VW() { return VW; }, fpvMoon, slotPos, startFPV, finale: () => { scene = finaleScene(); }, get save() { return save; }, set save(s) { save = s; }, startLevel: id => { scene = levelScene(id); }, map: () => { scene = mapScene(); }, held, pressed, get scene() { return scene; } };
 let last = performance.now(), acc = 0;
 function step() {
   pollPad();
@@ -3068,10 +3081,12 @@ function loop(now) {
   acc += Math.min(100, now - last); last = now;
   while (acc >= 1000 / 60) { step(); acc -= 1000 / 60; }
   ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.imageSmoothingEnabled = HD;
+  if (OX && !scene.wide) { ctx.fillStyle = '#120c34'; ctx.fillRect(0, 0, VW, H); ctx.translate(OX, 0); }
   scene.draw();
+  ctx.setTransform(SC, 0, 0, SC, 0, 0);
   if (GFX.post) GFX.post(ctx, cv, curTheme);
   const a = fadeTo ? fade : fade < 0 ? -fade : 0;
-  if (a > 0) { ctx.fillStyle = 'rgba(30,20,50,' + a + ')'; ctx.fillRect(0, 0, W, H); }
+  if (a > 0) { ctx.fillStyle = 'rgba(30,20,50,' + a + ')'; ctx.fillRect(0, 0, VW, H); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -3104,7 +3119,8 @@ requestAnimationFrame(loop);
     else { app.style.width = app.style.height = app.style.transform = ''; root.style.removeProperty('--AH'); }
     rotb.textContent = r ? '↺' : '↻ Play sideways'; rotb.setAttribute('aria-label', r ? 'Back to upright' : 'Play sideways');
     const aw = r ? h : w, ah = r ? w : h, land = aw > ah, gw = Math.min(aw, ah * 16 / 9);
-    root.classList.toggle('nobars', MOB && (r || (land && (aw - gw) / 2 < 56))); // turned sideways: the notch eats the side margins, so the small buttons go along the bottom
+    if (window.MSI && MSI.setView) MSI.setView(MOB && (r || land) ? 180 * aw / ah : 320);
+    root.classList.toggle('nobars', MOB && (r || land)); // turned sideways: the notch eats the side margins, so the small buttons go along the bottom
   };
   // full screen: phones and tablets whose browser allows it (Android Chrome, iPad Safari) go edge to edge and lock sideways.
   // iPhone Safari has no full-screen mode for web pages, so there the game turns itself sideways instead.
