@@ -77,8 +77,8 @@ html.mob .touch .bB{--c:#e0453f;--s:58px;--r:13px;--y:55px}
 html.mob .touch .b{pointer-events:none}
 html.mob .touch .rzone{position:absolute;right:0;top:18%;width:54%;bottom:0;pointer-events:auto;touch-action:none}
 .touch .rzone{display:none}html.mob .touch .rzone{display:block}
-html.mob.nobars .touch .menu{left:calc(50% - 52px);top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px)}
-html.mob.nobars .touch .mute{right:calc(50% - 52px);top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px)}
+html.mob.nobars .touch .menu{left:calc(50% - 80px);top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px)}
+html.mob.nobars .touch .mute{right:calc(50% - 80px);top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px)}
 html.mob .touch .menu,html.mob .touch .mute{top:calc(env(safe-area-inset-top) + 10px);bottom:auto;transform:none;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);color:rgba(255,255,255,.85);font:600 18px Fredoka,system-ui,sans-serif;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;opacity:.7;position:absolute;pointer-events:auto}
 html.mob .touch .menu{left:calc(env(safe-area-inset-left) + 10px)}
 html.mob .touch .mute{right:calc(env(safe-area-inset-right) + 10px);left:auto}
@@ -117,8 +117,23 @@ html.mob:not(.port) .shell{padding:0}
 html.mob:not(.port) .screen{width:100%;height:100%;aspect-ratio:auto}
 html.mob:not(.port) canvas{object-fit:contain}
 html.mob.rot .touch .zone{left:env(safe-area-inset-top)}
-html.mob.rot .touch .pad{left:calc(env(safe-area-inset-top) + 18px);bottom:20px}
-html.mob.rot .touch .b{right:calc(env(safe-area-inset-bottom) + var(--r));bottom:var(--y)}
+/* sideways phones: stick and buttons tucked into the lower corners */
+html.mob:not(.port) .touch .pad{left:calc(env(safe-area-inset-left) * 0.4 + 6px);bottom:calc(env(safe-area-inset-bottom) * 0.3 + 6px)}
+html.mob:not(.port) .touch .b{right:calc(env(safe-area-inset-right) * 0.4 + var(--r) - 8px);bottom:calc(env(safe-area-inset-bottom) * 0.3 + var(--y) - 4px)}
+html.mob.rot .touch .pad{left:calc(env(safe-area-inset-top) * 0.4 + 6px);bottom:6px}
+html.mob.rot .touch .b{right:calc(env(safe-area-inset-bottom) * 0.4 + var(--r) - 8px);bottom:calc(var(--y) - 4px)}
+/* phone pause panel */
+.pbox{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(18,12,52,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.pbox.on{display:flex}
+.pcard{background:#fff6fb;color:#3c2850;border-radius:18px;padding:16px 20px;min-width:260px;max-width:90%;box-shadow:0 6px 0 rgba(40,20,60,.35);font:600 15px Fredoka,system-ui,sans-serif;display:flex;flex-direction:column;gap:12px}
+.pcard h2{margin:0;font:600 22px Fredoka,system-ui,sans-serif;color:#c83c6e;text-align:center}
+.pcard button{font:600 16px Fredoka,system-ui,sans-serif;border:0;border-radius:999px;padding:10px 16px;min-height:44px;background:#ff6e96;color:#fff;box-shadow:0 3px 0 #b43c64}
+.pcard button.alt{background:#ece4f8;color:#3c2850;box-shadow:0 3px 0 #c8b8e0}
+.pcard .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pcard .seg{flex:1;display:flex;gap:5px;justify-content:center}
+.pcard .seg button{min-width:36px;min-height:40px;padding:6px 0;flex:1}
+.pcard .seg button.on{background:#ff6e96;color:#fff;box-shadow:0 3px 0 #b43c64}
+.pcard small{font-weight:500;opacity:.7}
 html.mob.rot:not(.nobars) .touch .menu{left:calc(env(safe-area-inset-top) + 10px);top:10px}
 html.mob.rot:not(.nobars) .touch .mute,html.mob.rot.canfs:not(.nobars) .touch .fsb{right:calc(env(safe-area-inset-bottom) + 10px)}
 html.mob.rot:not(.nobars) .touch .mute{top:10px}
@@ -139,7 +154,7 @@ button.tt{font:600 14px system-ui;background:transparent;color:var(--ink);border
       <div class="zone" id="zone"></div><div class="rzone" id="rzone"></div>
       <div class="pad" id="pad"><div class="nub" id="nub"></div></div>
       <div class="btns"><div class="b bY" data-a="glow">Y<small>GLOW</small></div><div class="b bX" data-a="run">X<small>RUN</small></div><div class="b bB" data-a="act">B<small>ACTION</small></div><div class="b bA" data-a="jump">A<small>JUMP</small></div></div>
-      <div class="menu" data-a="start" aria-label="Menu">☰</div>
+      <div class="menu" data-a="start" aria-label="Pause">❚❚</div>
       <div class="mute" id="mute" aria-label="Sound">♪</div>
       <div class="fsb" id="fsb" aria-label="Full screen">⛶</div>
     </div>
@@ -151,6 +166,16 @@ button.tt{font:600 14px system-ui;background:transparent;color:var(--ink);border
       <span class="kb">Keyboard: arrows move, Z = A, X = X, C = B, V = Y, Enter = menu, M = mute</span>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="tt" id="tt">Touch controls: off</button><button class="fs" id="fs">Full screen</button></div>
+  </div>
+</div>
+<div class="pbox" id="pbox" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div class="pcard">
+    <h2 id="ptitle">Paused</h2>
+    <button type="button" id="presume">▶ Resume</button>
+    <div><div class="row"><span>Joystick sensitivity</span><b id="sensv">3</b></div>
+      <div class="row"><small>Calm</small><span class="seg" id="sens" role="group" aria-label="Joystick sensitivity"><button class="alt" data-s="1">1</button><button class="alt" data-s="2">2</button><button class="alt" data-s="3">3</button><button class="alt" data-s="4">4</button><button class="alt" data-s="5">5</button></span><small>Quick</small></div></div>
+    <div class="row"><span>Sound</span><button type="button" class="alt" id="psnd">On</button></div>
+    <button type="button" class="alt" id="pleave">Leave level</button>
   </div>
 </div>
 <button id="rotb" type="button">↻ Play sideways</button>
@@ -2554,9 +2579,9 @@ function levelScene(id, cp, keep) {
       if (L.ui === 'freeze') return;
       if (L.ui === 'levelup') { updateStatPanel(() => { L.ui = null; L.p.hp = maxHP(); }); if (save.pts === 0 && ok()) L.ui = null; return; }
       if (L.ui === 'pause') {
-        if (hit('up') || hit('down')) { L.psel = (L.psel + (hit('up') ? 2 : 1)) % 3; SND.play('select'); }
+        if (hit('up') || hit('down')) { L.psel = (L.psel + (hit('up') ? 3 : 1)) % 4; SND.play('select'); }
         if (hit('start')) { L.ui = null; return; }
-        if (hit('jump')) { SND.play('confirm'); if (L.psel === 0) L.ui = null; else if (L.psel === 1) { L.ui = 'stats'; statUI.sel = 0; } else { persist(); goTo(() => { scene = mapScene(); }); } }
+        if (hit('jump')) { SND.play('confirm'); if (L.psel === 0) L.ui = null; else if (L.psel === 1) { L.ui = 'stats'; statUI.sel = 0; } else if (L.psel === 2) { L.ui = null; if (window.MSI_openSettings) window.MSI_openSettings(); } else { persist(); goTo(() => { scene = mapScene(); }); } }
         return;
       }
       if (L.ui === 'stats') { updateStatPanel(() => { L.ui = 'pause'; }); return; }
@@ -2596,7 +2621,7 @@ function levelScene(id, cp, keep) {
       L.pops.forEach(q => { q.y -= 0.5; q.life--; }); L.pops = L.pops.filter(q => q.life > 0);
       if (L.shake > 0) L.shake--;
     },
-    wide: true,
+    wide: true, isLevel: true,
     draw() {
       const f = L.fpv;
       if (f && f.phase === 'zoom') { const k = f.pt / 45, s = 1 + k * k * 4; ctx.save(); ctx.translate(f.sx, f.sy); ctx.scale(s, s); ctx.translate(-f.sx, -f.sy); drawLevel(L); ctx.restore(); ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, k * 1.2) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -2774,8 +2799,8 @@ function drawLevel(L) {
     extra.forEach(([t, c], i) => text(ctx, t, 92, 94 + i * 10, c));
     if (L.timer > 70 && frame % 40 < 28) text(ctx, 'PRESS A', 160 - tw('PRESS A') / 2, 46 + ph - 9, '#8c64a0');
   }  if (L.ui === 'pause') {
-    ctx.fillStyle = 'rgba(30,20,50,.45)'; ctx.fillRect(0, 0, W, H); panel(ctx, 110, 60, 100, 50, '#fffaeb'); const ml = (save.mode === 'timed' ? 'TIMED' : 'CASUAL') + ' MODE'; text(ctx, ml, 160 - tw(ml) / 2, 102, '#8c64a0');
-    ['RESUME', 'STATS', 'LEAVE LEVEL'].forEach((s, i) => { if (i === L.psel) { ctx.fillStyle = '#ffe196'; ctx.fillRect(114, 66 + i * 13, 92, 11); } text(ctx, (i === L.psel ? '> ' : '  ') + s, 120, 69 + i * 13, '#3c2850'); });
+    ctx.fillStyle = 'rgba(30,20,50,.45)'; ctx.fillRect(-OX, 0, VW, H); panel(ctx, 110, 56, 100, 66, '#fffaeb'); const ml = (save.mode === 'timed' ? 'TIMED' : 'CASUAL') + ' MODE'; text(ctx, ml, 160 - tw(ml) / 2, 113, '#8c64a0');
+    ['RESUME', 'STATS', 'SETTINGS', 'LEAVE LEVEL'].forEach((s, i) => { if (i === L.psel) { ctx.fillStyle = '#ffe196'; ctx.fillRect(114, 61 + i * 12, 92, 11); } text(ctx, (i === L.psel ? '> ' : '  ') + s, 120, 64 + i * 12, '#3c2850'); });
   }
   if (L.ui === 'levelup' || L.ui === 'stats') drawStatPanel();
   ctx.restore();
@@ -3067,7 +3092,7 @@ function finaleScene() {
 // main loop
 // =====================================================================
 let scene = titleScene();
-window.MSI = { setView, get VW() { return VW; }, fpvMoon, slotPos, startFPV, finale: () => { scene = finaleScene(); }, get save() { return save; }, set save(s) { save = s; }, startLevel: id => { scene = levelScene(id); }, map: () => { scene = mapScene(); }, held, pressed, get scene() { return scene; } };
+window.MSI = { leave: () => { if (scene && scene.isLevel) { persist(); goTo(() => { scene = mapScene(); }); return true; } return false; }, inLevel: () => !!(scene && scene.isLevel), setView, get VW() { return VW; }, fpvMoon, slotPos, startFPV, finale: () => { scene = finaleScene(); }, get save() { return save; }, set save(s) { save = s; }, startLevel: id => { scene = levelScene(id); }, map: () => { scene = mapScene(); }, held, pressed, get scene() { return scene; } };
 let last = performance.now(), acc = 0;
 function step() {
   pollPad();
@@ -3079,7 +3104,7 @@ function step() {
 }
 function loop(now) {
   acc += Math.min(100, now - last); last = now;
-  while (acc >= 1000 / 60) { step(); acc -= 1000 / 60; }
+  while (acc >= 1000 / 60) { if (!window.MSI_FROZEN) step(); acc -= 1000 / 60; } // frozen while the phone pause panel is open
   ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.imageSmoothingEnabled = HD;
   if (OX && !scene.wide) { ctx.fillStyle = '#120c34'; ctx.fillRect(0, 0, VW, H); ctx.translate(OX, 0); }
   scene.draw();
@@ -3108,6 +3133,9 @@ requestAnimationFrame(loop);
   const H = MSI.held, P = MSI.pressed, src = {};
   const set = (a, on, who) => { const k = a + '|' + who; if (on) { if (!H[a]) P[a] = true; H[a] = true; src[k] = 1; } else { delete src[k]; if (!Object.keys(src).some(x => x.startsWith(a + '|'))) H[a] = false; } };
   const wake = () => { try { SND.init(); } catch (e) {} const st2 = document.getElementById('start'); if (st2) st2.remove(); };
+  // joystick sensitivity, 1 (calm) to 5 (quick): [dead zone, how far the thumb travels for a full push]
+  const SENS = [[0.5, 1.3], [0.4, 1.15], [0.3, 1], [0.22, 0.85], [0.15, 0.7]];
+  let sens = (() => { try { const v = +localStorage.getItem('msi-sens'); return v >= 1 && v <= 5 ? v : 3; } catch (e) { return 3; } })();
   // stick. On phones it floats: it appears wherever the left thumb lands and follows it.
   const MOB = document.documentElement.classList.contains('mob'), zone = document.getElementById('zone'), root = document.documentElement, app = document.getElementById('app'), rotb = document.getElementById('rotb');
   // Some in-app viewers never rotate, so a toggle turns the whole game 90 degrees inside an upright screen.
@@ -3138,12 +3166,12 @@ requestAnimationFrame(loop);
   const toApp = (x, y) => root.classList.contains('rot') ? [y, innerWidth - x] : [x, y];
   let padId = null, ox = 0, oy = 0;
   const stick = e => {
-    const r = pad.getBoundingClientRect(), cx = MOB ? ox : r.left + r.width / 2, cy = MOB ? oy : r.top + r.height / 2, R = pad.offsetWidth / 2, [ex, ey] = MOB ? toApp(e.clientX, e.clientY) : [e.clientX, e.clientY];
+    const r = pad.getBoundingClientRect(), cx = MOB ? ox : r.left + r.width / 2, cy = MOB ? oy : r.top + r.height / 2, R = pad.offsetWidth / 2 * SENS[sens - 1][1], [ex, ey] = MOB ? toApp(e.clientX, e.clientY) : [e.clientX, e.clientY];
     let dx = (ex - cx) / R, dy = (ey - cy) / R; const d = Math.hypot(dx, dy);
     if (MOB && d > 1.25) { const k = (d - 1.25) / d; ox += (ex - cx) * k; oy += (ey - cy) * k; placePad(); dx /= d / 1.25; dy /= d / 1.25; } // drag the base along
     const dd = Math.hypot(dx, dy); if (dd > 1) { dx /= dd; dy /= dd; }
     nub.style.transform = 'translate(' + dx * 60 + '%,' + dy * 60 + '%)';
-    set('left', dx < -0.3, 'pad'); set('right', dx > 0.3, 'pad'); set('up', dy < -0.55, 'pad'); set('down', dy > 0.6, 'pad');
+    const dz = SENS[sens - 1][0]; set('left', dx < -dz, 'pad'); set('right', dx > dz, 'pad'); set('up', dy < -(dz + 0.25), 'pad'); set('down', dy > dz + 0.3, 'pad');
     if (!MOB) set('run', Math.abs(dx) > 0.85 && dd > 0.85, 'pad'); // phones: X runs, like a controller
   };
   const placePad = () => { pad.style.left = (ox - pad.offsetWidth / 2) + 'px'; pad.style.top = (oy - pad.offsetHeight / 2) + 'px'; pad.style.bottom = 'auto'; };
@@ -3171,7 +3199,20 @@ requestAnimationFrame(loop);
     rz.addEventListener('pointermove', e => { if (!ptr.has(e.pointerId)) return; e.preventDefault(); ptr.set(e.pointerId, pick(e.clientX, e.clientY)); sync(); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => rz.addEventListener(n, e => { if (ptr.delete(e.pointerId)) sync(); }));
   }
-  tc.querySelectorAll(MOB ? '.menu' : '[data-a]').forEach(b => {
+  const pbox = document.getElementById('pbox'), sensI = document.getElementById('sens'), sensV = document.getElementById('sensv'), psnd = document.getElementById('psnd'), pleave = document.getElementById('pleave');
+  const showSens = () => { sensV.textContent = sens; sensI.querySelectorAll('button').forEach(b => { const on = +b.dataset.s === sens; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+  showSens();
+  sensI.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sens = +b.dataset.s; showSens(); try { localStorage.setItem('msi-sens', sens); } catch (er) {} });
+  const openPause = () => { Object.keys(H).forEach(k => { H[k] = false; }); for (const k in src) delete src[k]; window.MSI_FROZEN = true; psnd.textContent = SND.muted ? 'Off' : 'On'; pleave.style.display = MSI.inLevel() ? '' : 'none'; pbox.classList.add('on'); document.getElementById('presume').focus(); };
+  const closePause = () => { pbox.classList.remove('on'); window.MSI_FROZEN = false; };
+  window.MSI_openSettings = openPause;
+  document.getElementById('presume').addEventListener('click', closePause);
+  psnd.addEventListener('click', () => { SND.toggleMute(); psnd.textContent = SND.muted ? 'Off' : 'On'; const m = document.getElementById('mute'); if (m) m.classList.toggle('off', SND.muted); });
+  pleave.addEventListener('click', () => { closePause(); MSI.leave(); });
+  pbox.addEventListener('pointerdown', e => { if (e.target === pbox) closePause(); });
+  document.addEventListener('keydown', e => { if (pbox.classList.contains('on') && e.key === 'Escape') closePause(); });
+  if (MOB) tc.querySelector('.menu').addEventListener('click', e => { e.preventDefault(); wake(); openPause(); });
+  tc.querySelectorAll(MOB ? '.zz-none' : '[data-a]').forEach(b => {
     const a = b.dataset.a; let id = null;
     b.addEventListener('pointerdown', e => { e.preventDefault(); wake(); id = e.pointerId; b.setPointerCapture(id); b.classList.add('down'); set(a, true, 'b' + a); if (navigator.vibrate) navigator.vibrate(8); });
     const up = e => { if (e.pointerId !== id) return; id = null; b.classList.remove('down'); set(a, false, 'b' + a); };
