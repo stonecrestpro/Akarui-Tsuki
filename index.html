@@ -68,7 +68,7 @@ html.mob .touch .btns{display:contents}
 html.mob .touch .b{position:absolute;width:var(--s);height:var(--s);aspect-ratio:auto;opacity:1;background:rgba(255,255,255,.07);border:2.5px solid color-mix(in srgb,var(--c) 75%,#fff 25%);color:color-mix(in srgb,var(--c) 35%,#fff 65%);font:700 calc(var(--s) * .34) Fredoka,system-ui,sans-serif;box-shadow:none;text-shadow:0 1px 2px rgba(0,0,0,.5);left:auto;top:auto;right:calc(env(safe-area-inset-right) + var(--r));bottom:calc(env(safe-area-inset-bottom) + var(--y));opacity:.62}
 html.mob .touch .b small{display:block;font-size:.38em;line-height:1;margin-top:-.1em;opacity:.9;letter-spacing:.04em}
 html.mob .touch .b{display:flex;flex-direction:column;align-items:center;justify-content:center}
-html.mob .touch .b.down{background:color-mix(in srgb,var(--c) 55%,transparent);color:#fff;opacity:.95;transform:scale(.93)}
+html.mob .touch .b.down{background:color-mix(in srgb,var(--c) 55%,transparent);color:#fff;opacity:.95;transform:none}
 /* diamond, like a classic 16-bit pad: Y top, X left, B right, A bottom (thumb can roll from X onto A) */
 html.mob .touch .bA{--c:#3cb043;--s:62px;--r:57px;--y:7px}
 html.mob .touch .bX{--c:#3f82f0;--s:58px;--r:105px;--y:55px}
@@ -125,7 +125,7 @@ html.mob.rot .touch .b{right:calc(env(safe-area-inset-bottom) * 0.4 + var(--r) -
 /* phone pause panel */
 .pbox{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(18,12,52,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .pbox.on{display:flex}
-.pcard{background:#fff6fb;color:#3c2850;border-radius:18px;padding:16px 20px;min-width:260px;max-width:90%;box-shadow:0 6px 0 rgba(40,20,60,.35);font:600 15px Fredoka,system-ui,sans-serif;display:flex;flex-direction:column;gap:12px}
+.pcard{max-height:calc(100% - 16px);overflow:auto;background:#fff6fb;color:#3c2850;border-radius:18px;padding:16px 20px;min-width:260px;max-width:90%;box-shadow:0 6px 0 rgba(40,20,60,.35);font:600 15px Fredoka,system-ui,sans-serif;display:flex;flex-direction:column;gap:12px}
 .pcard h2{margin:0;font:600 22px Fredoka,system-ui,sans-serif;color:#c83c6e;text-align:center}
 .pcard button{font:600 16px Fredoka,system-ui,sans-serif;border:0;border-radius:999px;padding:10px 16px;min-height:44px;background:#ff6e96;color:#fff;box-shadow:0 3px 0 #b43c64}
 .pcard button.alt{background:#ece4f8;color:#3c2850;box-shadow:0 3px 0 #c8b8e0}
@@ -175,7 +175,7 @@ button.tt{font:600 14px system-ui;background:transparent;color:var(--ink);border
     <div><div class="row"><span>Joystick sensitivity</span><b id="sensv">3</b></div>
       <div class="row"><small>Calm</small><span class="seg" id="sens" role="group" aria-label="Joystick sensitivity"><button class="alt" data-s="1">1</button><button class="alt" data-s="2">2</button><button class="alt" data-s="3">3</button><button class="alt" data-s="4">4</button><button class="alt" data-s="5">5</button></span><small>Quick</small></div></div>
     <div class="row"><span>Sound</span><button type="button" class="alt" id="psnd">On</button></div>
-    <button type="button" class="alt" id="pleave">Leave level</button>
+    <div class="row"><button type="button" class="alt" id="pleave" style="flex:1">Leave level</button><button type="button" class="alt" id="pexit" style="flex:1">Exit game</button></div>
   </div>
 </div>
 <button id="rotb" type="button">↻ Play sideways</button>
@@ -3092,7 +3092,7 @@ function finaleScene() {
 // main loop
 // =====================================================================
 let scene = titleScene();
-window.MSI = { leave: () => { if (scene && scene.isLevel) { persist(); goTo(() => { scene = mapScene(); }); return true; } return false; }, inLevel: () => !!(scene && scene.isLevel), setView, get VW() { return VW; }, fpvMoon, slotPos, startFPV, finale: () => { scene = finaleScene(); }, get save() { return save; }, set save(s) { save = s; }, startLevel: id => { scene = levelScene(id); }, map: () => { scene = mapScene(); }, held, pressed, get scene() { return scene; } };
+window.MSI = { toTitle: () => { persist(); goTo(() => { scene = titleScene(); }); }, leave: () => { if (scene && scene.isLevel) { persist(); goTo(() => { scene = mapScene(); }); return true; } return false; }, inLevel: () => !!(scene && scene.isLevel), setView, get VW() { return VW; }, fpvMoon, slotPos, startFPV, finale: () => { scene = finaleScene(); }, get save() { return save; }, set save(s) { save = s; }, startLevel: id => { scene = levelScene(id); }, map: () => { scene = mapScene(); }, held, pressed, get scene() { return scene; } };
 let last = performance.now(), acc = 0;
 function step() {
   pollPad();
@@ -3165,19 +3165,21 @@ requestAnimationFrame(loop);
   // screen point -> point inside the (maybe turned) game
   const toApp = (x, y) => root.classList.contains('rot') ? [y, innerWidth - x] : [x, y];
   let padId = null, ox = 0, oy = 0;
+  // joystick stays in its corner; set true to make it float to the thumb and follow it (the person chose fixed)
+  const floatStick = false;
   const stick = e => {
     const r = pad.getBoundingClientRect(), cx = MOB ? ox : r.left + r.width / 2, cy = MOB ? oy : r.top + r.height / 2, R = pad.offsetWidth / 2 * SENS[sens - 1][1], [ex, ey] = MOB ? toApp(e.clientX, e.clientY) : [e.clientX, e.clientY];
     let dx = (ex - cx) / R, dy = (ey - cy) / R; const d = Math.hypot(dx, dy);
-    if (MOB && d > 1.25) { const k = (d - 1.25) / d; ox += (ex - cx) * k; oy += (ey - cy) * k; placePad(); dx /= d / 1.25; dy /= d / 1.25; } // drag the base along
+    if (MOB && floatStick && d > 1.25) { const k = (d - 1.25) / d; ox += (ex - cx) * k; oy += (ey - cy) * k; placePad(); dx /= d / 1.25; dy /= d / 1.25; } // drag the base along
     const dd = Math.hypot(dx, dy); if (dd > 1) { dx /= dd; dy /= dd; }
     nub.style.transform = 'translate(' + dx * 60 + '%,' + dy * 60 + '%)';
     const dz = SENS[sens - 1][0]; set('left', dx < -dz, 'pad'); set('right', dx > dz, 'pad'); set('up', dy < -(dz + 0.25), 'pad'); set('down', dy > dz + 0.3, 'pad');
     if (!MOB) set('run', Math.abs(dx) > 0.85 && dd > 0.85, 'pad'); // phones: X runs, like a controller
   };
   const placePad = () => { pad.style.left = (ox - pad.offsetWidth / 2) + 'px'; pad.style.top = (oy - pad.offsetHeight / 2) + 'px'; pad.style.bottom = 'auto'; };
-  const stickEnd = () => { padId = null; nub.style.transform = ''; pad.classList.remove('live'); if (MOB) { pad.style.left = ''; pad.style.top = ''; pad.style.bottom = ''; } ['left', 'right', 'up', 'down', 'run'].forEach(a => set(a, false, 'pad')); };
+  const stickEnd = () => { padId = null; nub.style.transform = ''; pad.classList.remove('live'); if (MOB && floatStick) { pad.style.left = ''; pad.style.top = ''; pad.style.bottom = ''; } ['left', 'right', 'up', 'down', 'run'].forEach(a => set(a, false, 'pad')); };
   const grab = MOB ? zone : pad;
-  grab.addEventListener('pointerdown', e => { e.preventDefault(); wake(); if (padId !== null) return; padId = e.pointerId; grab.setPointerCapture(e.pointerId); if (MOB) { [ox, oy] = toApp(e.clientX, e.clientY); placePad(); } pad.classList.add('live'); stick(e); });
+  grab.addEventListener('pointerdown', e => { e.preventDefault(); wake(); if (padId !== null) return; padId = e.pointerId; grab.setPointerCapture(e.pointerId); if (MOB) { if (floatStick) { [ox, oy] = toApp(e.clientX, e.clientY); placePad(); } else { const r = pad.getBoundingClientRect(); [ox, oy] = toApp(r.left + r.width / 2, r.top + r.height / 2); } } pad.classList.add('live'); stick(e); });
   grab.addEventListener('pointermove', e => { if (e.pointerId === padId) { e.preventDefault(); stick(e); } });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => grab.addEventListener(n, e => { if (e.pointerId === padId) stickEnd(); }));
   // sound toggle (phones have no M key)
@@ -3209,6 +3211,9 @@ requestAnimationFrame(loop);
   document.getElementById('presume').addEventListener('click', closePause);
   psnd.addEventListener('click', () => { SND.toggleMute(); psnd.textContent = SND.muted ? 'Off' : 'On'; const m = document.getElementById('mute'); if (m) m.classList.toggle('off', SND.muted); });
   pleave.addEventListener('click', () => { closePause(); MSI.leave(); });
+  // Exit game: progress is saved, full screen ends and the game goes back to its title screen.
+  // Browsers only let a page close a window that a script opened, so window.close() usually does nothing.
+  document.getElementById('pexit').addEventListener('click', () => { closePause(); MSI.toTitle(); exitFS(); try { window.close(); } catch (e) {} });
   pbox.addEventListener('pointerdown', e => { if (e.target === pbox) closePause(); });
   document.addEventListener('keydown', e => { if (pbox.classList.contains('on') && e.key === 'Escape') closePause(); });
   if (MOB) tc.querySelector('.menu').addEventListener('click', e => { e.preventDefault(); wake(); openPause(); });
